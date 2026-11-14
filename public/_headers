@@ -1,15 +1,21 @@
-# Static assets are content-hashed: cache them for a year.
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-/fonts/*
-  Cache-Control: public, max-age=31536000, immutable
-
-# Entry points and service-worker plumbing must revalidate so deploys land.
+# Pages attaches its own Cache-Control (max-age=60, s-maxage=300) to every
+# static asset. "!" detaches that default before setting ours, per
+# https://developers.cloudflare.com/pages/configuration/headers/
 /index.html
+  ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
 /sw.js
+  ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
 /registerSW.js
+  ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
 /manifest.webmanifest
+  ! Cache-Control
   Cache-Control: public, max-age=0, must-revalidate
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
