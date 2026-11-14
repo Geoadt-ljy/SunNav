@@ -2,7 +2,7 @@ import { ApiResponse } from "../types";
 import { ApiError } from "../types/errors";
 import type { PageMetadata } from "../utils/parseMetadata";
 
-const AUTH_KEYS = {
+export const AUTH_KEYS = {
   ACCESS_TOKEN: "sunNav_token",
   TOKEN_EXPIRY: "sunNav_tokenExpiry",
   USER_LOGGED_OUT: "sunNav_userLoggedOut",

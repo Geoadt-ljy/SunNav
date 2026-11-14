@@ -29,6 +29,32 @@
           document.documentElement.classList.toggle("dark", dark);
         } catch (e) {}
       })();
+
+      /* Warm up in parallel with the app bundle: wallpaper download and a
+         visitor bootstrap fetch (hydrated by TanStack before React renders). */
+      (function () {
+        try {
+          if (!localStorage.getItem("sunNav_token")) {
+            fetch("/api/bootstrap?_=" + Date.now())
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (d) {
+                if (d && Array.isArray(d.categories)) {
+                  (window as unknown as { __SUNNAV_BOOTSTRAP__?: unknown }).__SUNNAV_BOOTSTRAP__ = d;
+                }
+              })
+              .catch(function () {});
+          }
+          var bgUrl = localStorage.getItem("sunNav_bg") || "";
+          if (/^https?:/.test(bgUrl)) {
+            var l = document.createElement("link");
+            l.rel = "preconnect";
+            l.href = bgUrl.split("/").slice(0, 3).join("/");
+            document.head.appendChild(l);
+            var img = new Image();
+            img.src = bgUrl;
+          }
+        } catch (e) {}
+      })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SunNav - 个人导航页</title>

@@ -3,6 +3,7 @@ import { Category, UserPreferences, BootstrapResponse } from "../types";
 import { ApiError } from "../types/errors";
 import { apiClient } from "./apiClient";
 import { notify } from "./notifications";
+import { AUTH_KEYS } from "./apiClient";
 import { translate } from "../contexts/LanguageContext";
 import { INITIAL_CATEGORIES } from "../constants";
 import { DEFAULT_PREFS, DEFAULT_BACKGROUND } from "../constants/defaults";
@@ -66,6 +67,17 @@ export function useBootstrap() {
   return useQuery<BootstrapResponse>({
     queryKey: queryKeys.bootstrap,
     queryFn: async () => {
+      // Visitor fast path: reuse the bootstrap already fetched by the inline
+      // head script while the JS bundle was still downloading.
+      const w = window as unknown as { __SUNNAV_BOOTSTRAP__?: BootstrapResponse };
+      if (w.__SUNNAV_BOOTSTRAP__ && !localStorage.getItem(AUTH_KEYS.ACCESS_TOKEN)) {
+        const pre = w.__SUNNAV_BOOTSTRAP__;
+        delete w.__SUNNAV_BOOTSTRAP__;
+        writeLS(LS_KEYS.CATEGORIES, pre.categories);
+        writeLS(LS_KEYS.BACKGROUND, pre.background);
+        writeLS(LS_KEYS.PREFS, pre.prefs);
+        return pre;
+      }
       const data = await apiClient.request<BootstrapResponse>(`/api/bootstrap?_=${Date.now()}`);
       writeLS(LS_KEYS.CATEGORIES, data.categories);
       writeLS(LS_KEYS.BACKGROUND, data.background);
