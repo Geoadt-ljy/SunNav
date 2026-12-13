@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIsMutating } from "@tanstack/react-query";
-import { useBootstrap, useUpdateCategories, useUpdatePrefs } from "../services/queries";
+import {
+  useBootstrap,
+  useUpdateCategories,
+  useUpdatePrefs,
+  LS_KEYS,
+  readLS,
+} from "../services/queries";
 import { storageService } from "../services/storage";
 import { Category, LinkItem, ThemeMode } from "../types";
 import { useLanguage } from "../contexts/LanguageContext";
@@ -57,8 +63,14 @@ export const useDashboardLogic = () => {
   const navStyle = prefs.navStyle ?? DEFAULT_NAV_STYLE;
   const searchStyle = prefs.searchStyle ?? DEFAULT_SEARCH_STYLE;
 
-  const [activeCategory, setActiveCategory] = useState<string>("");
-  const [activeSubCategoryId, setActiveSubCategoryId] = useState<string>("");
+  // Restore the last opened category/subgroup for this browser. Read lazily so
+  // the first render already matches what the user left, with no jump.
+  const [activeCategory, setActiveCategory] = useState<string>(
+    () => readLS<{ categoryId?: string }>(LS_KEYS.LOCATION, {}).categoryId ?? ""
+  );
+  const [activeSubCategoryId, setActiveSubCategoryId] = useState<string>(
+    () => readLS<{ subCategoryId?: string }>(LS_KEYS.LOCATION, {}).subCategoryId ?? ""
+  );
 
   const { language, setLanguage, t } = useLanguage();
 
@@ -147,14 +159,27 @@ export const useDashboardLogic = () => {
 
   const toggleLanguage = () => setLanguage(language === "en" ? "zh" : "en");
 
+  // Persist only user-driven navigation; derived fallbacks (default category,
+  // first subcategory) are not remembered so explicit choices always win.
+  const rememberLocation = (categoryId: string, subCategoryId: string) => {
+    try {
+      localStorage.setItem(LS_KEYS.LOCATION, JSON.stringify({ categoryId, subCategoryId }));
+    } catch {
+      // storage full/blocked — remembering is best-effort
+    }
+  };
+
   const handleMainCategoryClick = (cat: Category) => {
+    const subId = defaultSubOf(cat)?.id ?? "";
     setActiveCategory(cat.id);
-    setActiveSubCategoryId(defaultSubOf(cat)?.id ?? "");
+    setActiveSubCategoryId(subId);
+    rememberLocation(cat.id, subId);
   };
 
   const handleSubCategoryClick = (catId: string, subId: string) => {
     setActiveCategory(catId);
     setActiveSubCategoryId(subId);
+    rememberLocation(catId, subId);
   };
 
   return {

@@ -38,6 +38,8 @@ export const LS_KEYS = {
   CATEGORIES: "sunNav_categories",
   BACKGROUND: "sunNav_bg",
   PREFS: "sunNav_prefs",
+  /** Last category/subgroup the user opened, restored on the next visit. */
+  LOCATION: "sunNav_last_location",
 };
 
 export function readLS<T>(key: string, fallback: T): T {
