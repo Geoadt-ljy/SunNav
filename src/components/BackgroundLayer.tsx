@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useResolvedBackground } from "../hooks/useResolvedBackground";
 
 interface BackgroundLayerProps {
@@ -7,9 +7,28 @@ interface BackgroundLayerProps {
   bgBlur?: number;
 }
 
+// A background value of "responsive:<portrait>|<landscape>" picks the
+// portrait image on tall screens (phones) and the landscape one otherwise.
+function useResponsiveBackground(background: string): string {
+  const [portrait, setPortrait] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(orientation: portrait)").matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(orientation: portrait)");
+    const onChange = (e: MediaQueryListEvent) => setPortrait(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  if (!background.startsWith("responsive:")) return background;
+  const [portraitUrl, landscapeUrl] = background.slice("responsive:".length).split("|");
+  return (portrait ? portraitUrl : landscapeUrl) || portraitUrl || landscapeUrl || background;
+}
+
 export const BackgroundLayer: React.FC<BackgroundLayerProps> = ({ background, bgBlur = 0 }) => {
-  const resolved = useResolvedBackground(background);
-  const isBackgroundUrl = resolved.startsWith("http") || resolved.startsWith("data:");
+  const responsive = useResponsiveBackground(background);
+  const resolved = useResolvedBackground(responsive);
+  const isBackgroundUrl =
+    resolved.startsWith("http") || resolved.startsWith("data:") || resolved.startsWith("/");
   // Blur bleeds transparent edges inward, so overscan the image proportionally
   // to keep the blurred background full-bleed.
   const blurPx = Math.max(0, bgBlur);
